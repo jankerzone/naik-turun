@@ -1,62 +1,47 @@
-// server.ts - Next.js Standalone + Socket.IO
+// server.ts - Modified for Vercel deployment
 import { config } from 'dotenv';
-import { setupSocket } from '@/lib/socket';
-import { createServer } from 'http';
-import { Server } from 'socket.io';
 import next from 'next';
 
 // Load environment variables from .env.local
 config({ path: '.env.local' });
 
 const dev = process.env.NODE_ENV !== 'production';
-const currentPort = 3000;
 const hostname = '0.0.0.0';
+const port = parseInt(process.env.PORT || '3000', 10);
 
-// Custom server with Socket.IO integration
-async function createCustomServer() {
-  try {
-    // Create Next.js app
-    const nextApp = next({ 
-      dev,
-      dir: process.cwd(),
-      // In production, use the current directory where .next is located
-      conf: dev ? undefined : { distDir: './.next' }
-    });
+// Create Next.js app
+const app = next({
+  dev,
+  hostname,
+  port,
+  dir: process.cwd(),
+  // In production, use the current directory where .next is located
+  conf: dev ? undefined : { distDir: './.next' }
+});
 
-    await nextApp.prepare();
-    const handle = nextApp.getRequestHandler();
-
-    // Create HTTP server that will handle both Next.js and Socket.IO
-    const server = createServer((req, res) => {
-      // Skip socket.io requests from Next.js handler
-      if (req.url?.startsWith('/api/socketio')) {
-        return;
-      }
-      handle(req, res);
-    });
-
-    // Setup Socket.IO
-    const io = new Server(server, {
-      path: '/api/socketio',
-      cors: {
-        origin: "*",
-        methods: ["GET", "POST"]
-      }
-    });
-
-    setupSocket(io);
-
-    // Start the server
-    server.listen(currentPort, hostname, () => {
-      console.log(`> Ready on http://${hostname}:${currentPort}`);
-      console.log(`> Socket.IO server running at ws://${hostname}:${currentPort}/api/socketio`);
-    });
-
-  } catch (err) {
-    console.error('Server startup error:', err);
-    process.exit(1);
-  }
-}
+const handler = app.getRequestHandler();
 
 // Start the server
-createCustomServer();
+app.prepare().then(() => {
+  // For Vercel deployment, we don't need to create a custom server
+  // Vercel will handle the serverless functions automatically
+  if (dev) {
+    // Only start the server in development mode
+    const { createServer } = require('http');
+    const server = createServer(async (req, res) => {
+      try {
+        await handler(req, res);
+      } catch (err) {
+        console.error('Error occurred handling', req.url, err);
+        res.statusCode = 500;
+        res.end('internal server error');
+      }
+    });
+    
+    server.listen(port, () => {
+      console.log(`> Ready on http://${hostname}:${port}`);
+    });
+  } else {
+    console.log('Server is ready for Vercel deployment');
+  }
+});

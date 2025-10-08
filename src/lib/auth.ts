@@ -88,5 +88,8 @@ export const authOptions: NextAuthOptions = {
       }
       return session
     }
-  }
+  },
+  // Add production-specific configuration
+  secret: process.env.NEXTAUTH_SECRET,
+  useSecureCookies: process.env.NODE_ENV === 'production',
 }
