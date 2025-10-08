@@ -2,6 +2,7 @@ import { NextAuthOptions } from "next-auth"
 import CredentialsProvider from "next-auth/providers/credentials"
 import { PrismaAdapter } from "@next-auth/prisma-adapter"
 import { db } from "@/lib/db"
+import { supabaseAdmin } from "@/lib/supabase"
 import bcrypt from "bcryptjs"
 
 declare module "next-auth" {

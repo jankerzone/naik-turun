@@ -23,9 +23,28 @@ if (targetProvider === 'postgresql') {
     /provider = "postgresql"/,
     'provider = "sqlite"'
   );
+  // Remove directUrl for SQLite
+  schema = schema.replace(
+    /  directUrl = env\("DIRECT_URL"\)/,
+    ''
+  );
   console.log('Switched to SQLite for local development');
+} else if (targetProvider === 'supabase') {
+  // Switch to Supabase for Vercel deployment
+  schema = schema.replace(
+    /provider = "sqlite"/,
+    'provider = "postgresql"'
+  );
+  // Make sure directUrl is present for Supabase
+  if (!schema.includes('directUrl = env("DIRECT_URL")')) {
+    schema = schema.replace(
+      /  url      = env\("DATABASE_URL"\)/,
+      '  url      = env("DATABASE_URL")\n  directUrl = env("DIRECT_URL")'
+    );
+  }
+  console.log('Switched to Supabase for Vercel deployment');
 } else {
-  console.error('Invalid database provider. Use "sqlite" or "postgresql"');
+  console.error('Invalid database provider. Use "sqlite", "postgresql", or "supabase"');
   process.exit(1);
 }
 
