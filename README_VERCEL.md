@@ -1,28 +1,54 @@
-# Vercel Deployment Guide
+# Vercel Deployment Guide with Supabase
 
-This guide will help you deploy your Next.js application to Vercel.
+This guide will help you deploy your Next.js application to Vercel using Supabase for authentication and database.
 
 ## Prerequisites
 
 1. A Vercel account
-2. A PostgreSQL database (you can use services like Vercel Postgres, Supabase, PlanetScale, etc.)
+2. A Supabase account (free tier available)
 3. Your project code pushed to a Git repository (GitHub, GitLab, or Bitbucket)
+
+## Setting Up Supabase
+
+1. **Create a Supabase project**:
+   - Go to [supabase.com](https://supabase.com) and sign up
+   - Click "New Project" and fill in the details
+   - Wait for the project to be created (this may take a few minutes)
+
+2. **Get your Supabase credentials**:
+   - Go to your project's Settings > Database
+   - Find the "Connection string" section
+   - Copy the URI and keep it for the environment variables
+
+   - Also go to Settings > API
+   - Copy the Project URL and the service_role key
 
 ## Environment Variables
 
 Before deploying, you need to set up the following environment variables in your Vercel project:
 
-1. **DATABASE_URL**: Your PostgreSQL connection string
-   - Format: `postgresql://username:password@hostname:5432/database_name`
-   - Example: `postgresql://user:password@your-db-host.compute-1.amazonaws.com:5432/yourdb`
+1. **DATABASE_URL**: Your Supabase PostgreSQL connection string
+   - Format: `postgresql://postgres:[YOUR-PASSWORD]@db.[YOUR-PROJECT-REF].supabase.co:5432/postgres`
 
-2. **NEXTAUTH_SECRET**: A random secret string for NextAuth.js
+2. **DIRECT_URL**: Your Supabase PostgreSQL connection string (for migrations)
+   - Same as DATABASE_URL
+
+3. **NEXTAUTH_SECRET**: A random secret string for NextAuth.js
    - You can generate one with: `openssl rand -base64 32`
 
-3. **NEXTAUTH_URL**: Your deployed application URL
+4. **NEXTAUTH_URL**: Your deployed application URL
    - Format: `https://your-app-name.vercel.app`
 
-4. **SMTP_HOST**, **SMTP_PORT**, **SMTP_USER**, **SMTP_PASS** (Optional)
+5. **NEXT_PUBLIC_SUPABASE_URL**: Your Supabase project URL
+   - Format: `https://[YOUR-PROJECT-REF].supabase.co`
+
+6. **NEXT_PUBLIC_SUPABASE_ANON_KEY**: Your Supabase anonymous key
+   - From your Supabase project Settings > API
+
+7. **SUPABASE_SERVICE_ROLE_KEY**: Your Supabase service role key
+   - From your Supabase project Settings > API
+
+8. **SMTP_HOST**, **SMTP_PORT**, **SMTP_USER**, **SMTP_PASS** (Optional)
    - For email functionality if needed
 
 ## Deployment Steps
@@ -49,11 +75,11 @@ Before deploying, you need to set up the following environment variables in your
 
 ## Database Migration
 
-Before deploying, you need to switch to PostgreSQL and run the database migrations:
+Before deploying, you need to switch to Supabase and run the database migrations:
 
-1. **Switch to PostgreSQL for Vercel deployment**:
+1. **Switch to Supabase for Vercel deployment**:
    ```bash
-   npm run db:switch:postgresql
+   npm run db:switch:supabase
    ```
 
 2. **Install Prisma CLI locally** (if not already installed):
@@ -61,20 +87,42 @@ Before deploying, you need to switch to PostgreSQL and run the database migratio
    npm install -g prisma
    ```
 
-3. **Push the schema to your database**:
+3. **Push the schema to your Supabase database**:
    ```bash
-   prisma db push
+   prisma db push --skip-generate
    ```
 
    Or if you prefer using migrations:
    ```bash
-   prisma migrate dev
+   prisma migrate dev --skip-generate
    ```
 
 4. **After deployment, switch back to SQLite for local development**:
    ```bash
    npm run db:switch:sqlite
    ```
+
+## Deployment Steps
+
+1. **Connect your Git repository to Vercel**
+   - Log in to your Vercel account
+   - Click "New Project"
+   - Select your Git repository
+   - Click "Import"
+
+2. **Configure Environment Variables**
+   - In your Vercel project dashboard, go to "Settings" > "Environment Variables"
+   - Add all the required environment variables listed above
+   - Click "Save"
+
+3. **Configure Build Settings**
+   - Vercel will automatically detect that this is a Next.js project
+   - The build command should be set to: `npm run vercel-build`
+   - The output directory should be: `.next`
+
+4. **Deploy**
+   - Click "Deploy" to start the deployment process
+   - Vercel will build and deploy your application
 
 ## Troubleshooting
 
